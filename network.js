@@ -1,15 +1,17 @@
 
 import {Contacts} from './contacts.js'
 
-const prefix='pinedrift-v2-'
+const prefix='pinedrift-v3-'
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>alphabet[v%32]).join('')
 const nick=s=>String(s??'').replace(/[\x00-\x1f<>]/g,'').trim().slice(0,14)||'Piloto'
 export const colors=['#ffe085','#ff7967','#70c6ff','#bfa1ff']
 export function validPose(p) {
   return p && ['x','z','vx','vz','a','progress','time'].every(k=>Number.isFinite(p[k])) &&
-    Math.abs(p.x)<125 && Math.abs(p.z)<180 && Math.abs(p.a)<4 &&
+    Math.abs(p.x)<200 && Math.abs(p.z)<285 && Math.abs(p.a)<4 &&
     Math.hypot(p.vx,p.vz)<45 && p.progress>=-99 && p.progress<=5.01 &&
+    (p.y===undefined || (Number.isFinite(p.y)&&p.y>=0&&p.y<=8&&
+      Number.isFinite(p.gx)&&Number.isFinite(p.gz)&&Math.hypot(p.gx,p.gz)<.5)) &&
     p.time>=0 && p.time<86400
 }
 export function rank(players,poses) {

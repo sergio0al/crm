@@ -1,5 +1,5 @@
 <style>
-[hidden],body.menu #hud,body.menu #new,body.menu #touch,body.menu #info,body.online #new,body.menu #board,body.menu #count{display:none!important}
+[hidden],body.menu #hud,body.menu #new,body.menu #touch,body.menu #pause,body.online #new,body.menu #board,body.menu #count{display:none!important}
 #menu{position:fixed;inset:0;display:flex;align-items:center;padding:clamp(24px,8vw,156px);background:linear-gradient(90deg,rgba(8,28,30,.95),rgba(8,28,30,.81) 23%,rgba(8,28,30,.11) 63%,transparent);overflow:auto;font-family:"Segoe UI",Arial,sans-serif;touch-action:pan-y}
 #menu section{width:min(360px,100%);margin-block:auto}
 #logo{display:flex;align-items:center;gap:12px;color:#ffdf85;font-size:12px;font-weight:800;letter-spacing:3.2px;text-transform:uppercase}
@@ -48,7 +48,30 @@ body.menu #tags{display:none}
 @media(max-height:570px){#menu{padding-block:18px}#menu h1{font-size:54px;margin-block:14px 20px}#menu h1 em{display:inline;margin-left:.1em}#menu button{min-height:42px;padding-block:8px}#menu h2{font-size:26px;margin-block:14px}#menu details{margin:14px 0}}
 @media(max-width:360px){#menu{padding:18px}#new{font-size:10px;right:57px}#hud{left:6px;transform:scale(.75)}#board{left:6px;top:102px}}
 @media(max-width:550px){#count{left:65%;top:21%}#notice{top:26%}}
+#tour{position:absolute;inset:0;pointer-events:none}
+#tour button{pointer-events:auto;font:bold 14px "Segoe UI",sans-serif}
+#return{position:absolute;left:18px;top:18px;padding:12px 18px}
+#tour nav{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:min(410px,94%);border-radius:20px;display:flex;align-items:center;justify-content:space-between;text-align:center;padding:13px 15px;background:#102527ed;box-shadow:0 6px 22px #0003}
+#tour nav button{width:42px;height:42px;background:#ffdf85;font:700 28px/1 Arial}
+#tour small{display:block;color:#ffdf85;letter-spacing:1.6px;font-weight:bold;font-size:10px;margin-bottom:5px}
+#tour strong{font:700 clamp(14px,4vw,18px) "Segoe UI",sans-serif}
+#route{position:absolute;bottom:19px;left:15px;width:clamp(110px,13vw,200px);filter:drop-shadow(0 2px 3px #0005);pointer-events:none}
+body.touring #route{position:absolute;top:74px;bottom:auto}
+body.touring #hud,body.touring #new,body.touring #touch,body.touring #pause,body.menu #route{display:none!important}
+@media(pointer:coarse),(max-width:740px){body:not(.touring) #route{display:none}}
 </style>
+<svg id="route" viewBox="-250 -250 500 500" aria-label="Mapa del circuito" hidden>
+  <path id="routeLine" fill="none" stroke="#14272ade" stroke-width="23" stroke-linejoin="round"/>
+  <path id="routeTop" fill="none" stroke="#fffbeb" stroke-width="9" stroke-linejoin="round"/>
+  <g id="dots"></g>
+</svg>
+<div id="tour" hidden>
+  <button id="return">← Menú principal</button>
+  <nav><button id="prev" aria-label="Tramo anterior">‹</button>
+    <div><small id="distance"></small><strong id="landmark"></strong></div>
+    <button id="next" aria-label="Tramo siguiente">›</button>
+  </nav>
+</div>
 <div id="tags"></div>
 <div id="board" hidden></div>
 <div id="count" hidden></div>
@@ -59,6 +82,7 @@ body.menu #tags{display:none}
 <h1>PINE<em>DRIFT</em></h1>
 <button id="solo" class="primary"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4m0 8 3-4m3-2 2-2"/></svg>Contrarreloj</button>
 <button id="multi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2m1-16a4 4 0 0 1 0 7m2 3q3 1 3 6"/></svg>Multijugador</button>
+<button id="explore"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17M15 5v17"/></svg>Ver circuito</button>
 <details><summary>Cómo jugar</summary><p>Acelera con W o ↑ y frena con S o ↓.<br>Gira con A y D o con ← y →.<br>Pulsa Espacio para soltar la trasera y gira en sentido contrario para recuperar el agarre.<br>R te devuelve a pista. Esc abre el menú.</p></details>
 </div>
 <div id="connect" hidden>

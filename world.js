@@ -1,9 +1,10 @@
 import * as T from 'three'
-import {Batch,Surface,flat,paint,meadow,scenery} from './geometry.js'
+import {Batch,Surface,flat,paint,meadow,scenery,covered,coveredFlat} from './geometry.js'
+import {landmarks,groundColor,plantable} from './landmarks.js'
 import {random,kerbProfile} from './race.js'
 import {truck} from './vehicles.js'
 
-const offset=(p,d,h)=>[p.x-p.dz*d,h,p.z+p.dx*d]
+const offset=(p,d,h)=>[p.x-p.dz*d,p.y+h,p.z+p.dx*d]
 function circuit(group,track){
   const road=new Surface(), edge=new Surface(), wall=new Surface()
   const rail=[
@@ -12,11 +13,21 @@ function circuit(group,track){
     [9.02,1.23,0xbcc5de],[9.12,1.04,0x939ab3],[9.14,-.15,0x66708d]
   ]
   for (const part of track.parts){
-    const cuts=Math.ceil(part.len/(part.r?.49:1.55))
+    const cuts=Math.ceil(part.len/(part.r ? .49 : 1.15))
     for(let i=0;i<cuts;i++){
       const p=track.point(part,part.len*i/cuts), q=track.point(part,part.len*(i+1)/cuts)
       const band=(s,l,r,lh,rh,lc,rc=lc)=>s.quad(offset(p,l,lh),offset(p,r,rh),offset(q,r,rh),offset(q,l,lh),lc,rc)
-      band(road,-5.85,5.85,0,0,0x3f4048)
+      const tunnel=track.tunnels.find(t=>Math.abs(p.s-t.s)<t.half)
+      const asphalt=tunnel?(tunnel===track.tunnels[0]?0x31394c:0x493944):0x3f4048
+      band(road,-5.85,5.85,0,0,asphalt)
+      if(p.y>0||q.y>0){
+        band(road,-9.12,9.12,-.78,-.78,0x435064)
+        band(road,-8.25,8.25,-.14,-.14,0x485367)
+        for(const side of [-1,1]) {
+          band(road,9.12*side,9.12*side,-.78,-.14,0x38435a,0x738095)
+          band(road,7.99*side,9.12*side,-.15,-.15,0x738095)
+        }
+      }
       for(const sign of [-1,1]){
         const stripe=(s,a,b,h,c)=>band(s,a*sign,b*sign,h,h,c)
         stripe(edge,5.85,6.25,0,0xabb3cb)
@@ -26,7 +37,7 @@ function circuit(group,track){
             band(surface,a*sign,b*sign,ha,hb,ca,cb)
           }
         }
-        const repeats=Math.max(2,Math.round((part.len+(part.r?-part.sign*sign*7.8*Math.PI/2:0))/6.6)*2)
+        const repeats=Math.max(2,Math.round((part.len+(part.r?-part.sign*sign*7.8*part.sweep:0))/6.6)*2)
         for(let j=Math.floor(i*repeats/cuts);j<Math.ceil((i+1)*repeats/cuts);j++){
           const a=track.point(part,part.len*Math.max(i/cuts,j/repeats))
           const b=track.point(part,part.len*Math.min((i+1)/cuts,(j+1)/repeats))
@@ -45,13 +56,13 @@ function circuit(group,track){
       }
     }
   }
-  road.mesh(group,paint,false)
-  edge.mesh(group,flat,false)
-  wall.mesh(group,flat)
+  road.mesh(group,covered,true)
+  edge.mesh(group,coveredFlat,false)
+  wall.mesh(group,coveredFlat)
   const grid=new Batch()
   for(let i=0;i<10;i++) for(let j=0;j<2;j++)
     grid.box(13.6+i*1.2,.018,-31.85+j*1.2,1.2,.015,1.2,(i+j)%2?0x32343c:0x23252e)
-  for(let i=0;i<6;i++) {
+  for(let i=0;i<3;i++) {
     const x=i%2?21.7:16.3,z=-35-i*4.3
     grid.box(x,.018,z,3.8,.01,.27,0x51535e)
     for(const s of [-1,1])grid.box(x+1.79*s,.018,z-1,.21,.01,2,0x51535e)
@@ -134,19 +145,18 @@ function treeModel(tone){
 function forest(group,track){
   const rand=random(117+track.seed)
   const grass=new Surface()
-  const noise=()=>new T.Color(0x50ac88).multiplyScalar(.92+rand()*.21)
-  for(let i=-34;i<28;i++) for(let j=-46;j<19;j++){
+  const noise=(x,z)=>new T.Color(groundColor(x,z)).multiplyScalar(.92+rand()*.21)
+  for(let i=-47;i<42;i++) for(let j=-60;j<19;j++){
     const x=i*7,z=j*7
-    const color=noise()
-    grass.quad([x,-.15,z],[x,-.15,z+7],[x+7,-.15,z+7],[x+7,-.15,z],color,noise(),color,noise())
+    grass.quad([x,-.15,z],[x,-.15,z+7],[x+7,-.15,z+7],[x+7,-.15,z],noise(x,z),noise(x,z+7),noise(x+7,z+7),noise(x+7,z))
   }
   grass.mesh(group,meadow,false)
   const trees=[[-36,15.2,.95],[-32,11,.83],[-28.5,13.8,.98],[-25,15,.9],[-45.6,4,1.19],[-42.5,6.5],[ -53.6,-3],[-28.1,2.8,.87],[-35.4,-3,.94],[-43,-12.3,.77],[-35.5,-21.9,.8],[-64,-13,.82],[-55,-22],[-36,-41],[-9.88,-26.26,.83],[-8.7,-33.2,1.03],[-10.8,-39,.85],[-6,-49.6],[2,-40,.95],[-9.4,-52.7],[-6,-69],[-16.46,15.6,1.03],[-15,12,.94],[-23.65,7.64,1.2],[-5.86,15.09,.93],[2.71,15.97,.91],[7.18,14.22,1.1],[1.07,23.49,1.04],[-18.36,22.91],[-46,14.9],[-61,5],[13.7,16.3,1.02],[21.6,11.1,.96],[25.8,7.15,1.09]]
-  for(let i=0;i<2850;i++){
-    const x=-130+rand()*243,z=-193+rand()*241
+  for(let i=0;i<5700;i++){
+    const x=-230+rand()*475,z=-344+rand()*401
     if(z>-28&&z<11&&x>-12&&x<11)continue
     if(x>-66&&z>-56&&x<42&&z<25)continue
-    if(x+z<-213 || track.nearest(x,z).distance<10.8)continue
+    if(!plantable(x,z,track)||track.nearest(x,z).distance<10.8)continue
     trees.push([x,z,.69+rand()*.57])
   }
   const obj=new T.Object3D()
@@ -177,5 +187,6 @@ export function landscape(track){
   pits(group)
   startArch(group)
   forest(group,track)
+  landmarks(group,track)
   return group
 }

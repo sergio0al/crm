@@ -25,51 +25,75 @@ export function random(seed){
 // for rendering, collision detection, timing gates and recovery.
 export function makeTrack(seed=0) {
   const rand = random(seed)
-  const vary = v => seed ? v + (rand()-.5)*16 : v
-  const west = vary(-53), east = vary(62), north = vary(-130), turn = vary(-57)
-  const far = vary(-93), mid = vary(-71)
-  const path = [[19,2,10],[-19,2,10],[-19,turn,11]]
-  if (!seed || rand()<.5) path.push([west,turn,12],[west,far,13],[0,far,13],[0,north,14])
-  else path.push([0,turn,10],[0,far,10],[west,far,11],[west,north,12])
-  if (!seed || rand()<.5) path.push([east,north,18],[east,mid,15],[19,mid,13])
-  else path.push([east,north,14],[east,-54,18],[19,-54,12])
-  // A chicane needs two radii and a tangent. Give it enough space.
-  if(path[3][0]===0) {
-    path[2][1]=path[3][1]=-53
-    path[2][2]=path[3][2]=9.4
-  }
+  const vary=(value,spread=7)=>value+(seed?(2*rand()-1)*spread:0)
+  const west=vary(-134),east=vary(164),lakeZ=vary(-57,4),viaductZ=vary(-132)
+  const ridge=vary(-170),coast=vary(-73),peak=vary(-245)
+  const path=[
+    [19,2,10],[-19,2,10],[-19,lakeZ,11],[west,lakeZ,13],
+    [west,ridge,17],[vary(-95),ridge-28,22],[vary(-46),ridge-18,18],
+    [-67,viaductZ,15],[vary(100),viaductZ,18],[vary(104),coast,18],
+    [east,coast,16],[east,peak+34,22]
+  ]
+  if(seed&&rand()<.5)path.push([east-50,peak+5,18],[83,peak+34,15],[47,peak+3,17],[19,peak+16,16])
+  else path.push([vary(117),peak,23],[vary(74),peak+37,19],[19,peak+37,18])
+  if(!seed||rand()<.6)path.push([19,-94,14],[46,-73,12],[19,-52,12])
+  // Tangent points for arbitrary turn angles, including diagonal switchbacks.
   const corners=path.map(([x,z,r],i)=>{
-    const prev=path[(i+path.length-1)%path.length], next=path[(i+1)%path.length]
-    const dx=Math.sign(x-prev[0]), dz=Math.sign(z-prev[1])
-    const ux=Math.sign(next[0]-x), uz=Math.sign(next[1]-z)
-    r=Math.min(r,Math.hypot(x-prev[0],z-prev[1])*.498,Math.hypot(next[0]-x,next[1]-z)*.498)
-    return {x:x-dx*r,z:z-dz*r,cx:x-dx*r+ux*r,cz:z-dz*r+uz*r,
-      endX:x+ux*r,endZ:z+uz*r,r,sign:dx*uz-dz*ux,a:Math.atan2(dz,dx)}
+    const prev=path[(i+path.length-1)%path.length],next=path[(i+1)%path.length]
+    const a=Math.atan2(z-prev[1],x-prev[0]),out=Math.atan2(next[1]-z,next[0]-x)
+    const delta=wrap(out-a),sign=Math.sign(delta),factor=Math.tan(Math.abs(delta)/2)
+    const cut=Math.min(r*factor,.498*Math.hypot(x-prev[0],z-prev[1]),.498*Math.hypot(next[0]-x,next[1]-z))
+    r=cut/factor
+    const sx=x-Math.cos(a)*cut,sz=z-Math.sin(a)*cut
+    return {x:sx,z:sz,cx:sx-sign*r*Math.sin(a),cz:sz+sign*r*Math.cos(a),
+      endX:x+Math.cos(out)*cut,endZ:z+Math.sin(out)*cut,r,sign,a,sweep:Math.abs(delta)}
   })
   let length=0
   const parts=[]
   for(let i=0;i<corners.length;i++){
     const c=corners[i], n=corners[(i+1)%corners.length]
-    const arc=c.r*Math.PI*.5
+    const arc=c.r*c.sweep
     parts.push({...c,s:length,len:arc})
     length+=arc
     const len=Math.hypot(n.x-c.endX,n.z-c.endZ)
     parts.push({x:c.endX,z:c.endZ,a:n.a,s:length,len,dx:Math.cos(n.a),dz:Math.sin(n.a)})
     length+=len
   }
+  const span=(part,x,z)=>part.s+(x-part.x)*part.dx+(z-part.z)*part.dz
+  const bridges=[
+    {x:-76,z:lakeZ,s:span(parts[5],-76,lakeZ),top:15,ramp:22,h:4.7,dir:-1},
+    {x:19,z:viaductZ,s:span(parts[15],19,viaductZ),top:17,ramp:32,h:7.6,dir:1}
+  ]
+  const tunnels=[
+    {x:west,z:(lakeZ+ridge)/2,s:span(parts[7],west,(lakeZ+ridge)/2),half:18},
+    {x:east,z:(coast+peak+34)/2,s:span(parts[21],east,(coast+peak+34)/2),half:22}
+  ]
+  function height(s){
+    for(const b of bridges){
+      const t=clamp(1-(Math.abs(s-b.s)-b.top)/b.ramp,0,1)
+      if(t>0)return b.h*t*t*(3-2*t)
+    }
+    return 0
+  }
   function point(p,t) {
-    if(!p.r) return {x:p.x+t*p.dx,z:p.z+t*p.dz,dx:p.dx,dz:p.dz,s:p.s+t}
+    const s=p.s+t,y=height(s)
+    if(!p.r)return {x:p.x+t*p.dx,z:p.z+t*p.dz,dx:p.dx,dz:p.dz,s,y}
     const a=p.a+t*p.sign/p.r,dx=Math.cos(a),dz=Math.sin(a)
-    return {x:p.cx+p.r*p.sign*dz,z:p.cz-p.r*p.sign*dx,dx,dz,s:p.s+t}
+    return {x:p.cx+p.r*p.sign*dz,z:p.cz-p.r*p.sign*dx,dx,dz,s,y}
   }
   function at(s) {
     s=(s%length+length)%length
     const p=parts.find(p=>p.s+p.len>=s)
     return point(p,s-p.s)
   }
-  function nearest(x,z){
+  function nearest(x,z,reference){
     let best=Infinity, hit
     for(const p of parts){
+      // A local search keeps the current road level when driving through a crossing.
+      if(reference!==undefined){
+        const dist=Math.abs(p.s+p.len/2-reference)
+        if(Math.min(dist,length-dist)>p.len/2+38)continue
+      }
       let t
       if(p.r){
         const angle=Math.atan2((x-p.cx)*p.sign,(p.cz-z)*p.sign)
@@ -80,10 +104,14 @@ export function makeTrack(seed=0) {
     }
     hit.side=(z-hit.z)*hit.dx-(x-hit.x)*hit.dz
     hit.distance=Math.sqrt(best)
+    hit.slope=(height(hit.s+.12)-height(hit.s-.12))/.24
+    hit.tunnel=tunnels.some(t=>Math.abs(hit.s-t.s)<t.half)
     return hit
   }
   const finish=nearest(19,-32).s
-  return {seed,parts,point,at,length,nearest,finish}
+  const lower=parts.find(p=>!p.r&&p.s>tunnels[1].s&&Math.abs(p.x-19)<.001&&p.z<viaductZ)
+  const underpass=span(lower,19,viaductZ)
+  return {seed,parts,point,at,length,nearest,finish,height,bridges,tunnels,underpass}
 }
 
 export class Race {
@@ -104,7 +132,7 @@ export class Race {
     this.x=19+[-1.55,1.55,-4.65,4.65][slot]
     this.z=-32
     this.angle=Math.PI
-    this.road=this.track.nearest(this.x,this.z)
+    this.road=this.track.nearest(this.x,this.z,this.road.s)
     this.previous=this.road.s
     this.remaining=this.track.length
     this.started=true
@@ -116,7 +144,7 @@ export class Race {
     const pt=this.road
     this.x=pt.x; this.z=pt.z; this.angle=Math.atan2(pt.dx,-pt.dz)
     this.vx=this.vz=this.yaw=this.steer=this.slip=0
-    this.road=this.track.nearest(this.x,this.z)
+    this.road=this.track.nearest(this.x,this.z,this.road.s)
     this.safe=1.2
     this.impact=this.crash=this.bump=this.scrape=this.strike=0
     this.ride=this.roll=this.pitch=this.rumble=this.kerb=this.outer=0
@@ -131,7 +159,7 @@ export class Race {
     for(let i=0;i<4;i++){
       const side=i<2?-.792:.792, fwd=i%2?-.97:.96
       const d=this.road.distance<4.5?0:this.track.nearest(
-        this.x+side*cs+fwd*sn,this.z+side*sn-fwd*cs).distance
+        this.x+side*cs+fwd*sn,this.z+side*sn-fwd*cs,this.road.s).distance
       kerb+=clamp((d-6.24)/.28,0,1)*.25
       outer+=clamp((d-7.32)/.14,0,1)*.25
       this.tyres[i]=groundHeight(d)
@@ -148,7 +176,7 @@ export class Race {
     this.rumble=(kerb*.058+outer*.09)*Math.min(1,speed/10)*Math.sin(this.travel*4.8)
   }
   confine(){
-    const road=this.road=this.track.nearest(this.x,this.z)
+    const road=this.road=this.track.nearest(this.x,this.z,this.road.s)
     const side=Math.sign(road.side), nx=-road.dz*side,nz=road.dx*side
     const radius=.83+.6*Math.abs(nx*Math.sin(this.angle)-nz*Math.cos(this.angle))
     const depth=road.distance+radius-8.2
@@ -163,7 +191,7 @@ export class Race {
         this.vx=(this.vx-1.24*into*nx)*loss
         this.vz=(this.vz-1.24*into*nz)*loss
       }
-      this.road=this.track.nearest(this.x,this.z)
+      this.road=this.track.nearest(this.x,this.z,this.road.s)
     }
   }
   get speed(){ return Math.hypot(this.vx,this.vz) }

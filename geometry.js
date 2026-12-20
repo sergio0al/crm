@@ -117,3 +117,27 @@ meadow.onBeforeCompile=shader=>{
   `)
 }
 
+// Project elevated fragments onto the road along the fixed camera angle.
+// Only clear the area above the player's route. Shadow casting stays intact.
+export const coverFocus=new T.Vector3()
+function cutaway(material){
+  const m=material.clone()
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.coverFocus={value:coverFocus}
+    shader.vertexShader='varying vec3 coverPoint;\n'+shader.vertexShader.replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\ncoverPoint=(modelMatrix*vec4(transformed,1.)).xyz;')
+    shader.fragmentShader='varying vec3 coverPoint;uniform vec3 coverFocus;\n'+shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',`
+      #include <clipping_planes_fragment>
+      float dy=coverPoint.y-coverFocus.y;
+      if(dy>1.55){
+        vec2 delta=coverPoint.xz-coverFocus.xz-vec2(dy*1.089);
+        float fade=smoothstep(9.0,12.0,length(delta));
+        if(fade<=fract(dot(floor(gl_FragCoord.xy),vec2(.75487766,.56984029))))discard;
+      }`)
+  }
+  return m
+}
+export const covered=cutaway(paint),coveredFlat=cutaway(flat)
+

@@ -10,7 +10,7 @@ function extent(c,s,x,z){
 // Normal points from A towards B. Both cars have the same mass.
 export function collide(a,b){
   const dx=b.x-a.x,dz=b.z-a.z
-  if(dx*dx+dz*dz>13.1)return false
+  if(Math.abs((a.y??0)-(b.y??0))>1.9||dx*dx+dz*dz>13.1)return false
   const ca=Math.cos(a.a),sa=Math.sin(a.a),cb=Math.cos(b.a),sb=Math.sin(b.a)
   let depth=Infinity,nx=0,nz=0
   for(const [x,z] of [[ca,sa],[sa,-ca],[cb,sb],[sb,-cb]]){

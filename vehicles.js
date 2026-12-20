@@ -69,7 +69,10 @@ export function skidMarks(scene) {
       if(!active || car.speed<4){last=null;return}
       if(last && Math.hypot(last.x-car.x,last.z-car.z)<.21)return
       const sn=Math.sin(car.angle),cs=Math.cos(car.angle)
-      const pt=d=>[car.x-sn*.97+cs*d,.027,car.z+cs*.97+sn*d]
+      const pt=d=>{
+        const x=car.x-sn*.97+cs*d,z=car.z+cs*.97+sn*d
+        return [x,car.track.nearest(x,z,car.road.s).y+.038,z]
+      }
       const now={x:car.x,z:car.z,tires:[pt(-.9),pt(-.68),pt(.68),pt(.9)]}
       if(last && Math.hypot(last.x-car.x,last.z-car.z)<1.9){
         for(const i of [0,2]){
@@ -125,7 +128,7 @@ export function tyreSmoke(scene){
         const sn=Math.sin(c.angle),cs=Math.cos(c.angle)
         for(const side of [-.79,.79]){
           index=(index+1)%n
-          position.setXYZ(index,c.x-sn+cs*side,.31,c.z+cs+sn*side)
+          position.setXYZ(index,c.x-sn+cs*side,c.road.y+.31,c.z+cs+sn*side)
           vx[index]=c.vx*.12+Math.random()-.5
           vz[index]=c.vz*.12+Math.random()-.5
           life.setX(index,Math.min(1,c.slip/11))

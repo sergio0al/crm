@@ -18,9 +18,10 @@ button{color:#1e2330;font:12px Arial,sans-serif;cursor:pointer;background:#fffff
 button:active{transform:scale(.94)}
 button:focus-visible{outline:2px solid #222;outline-offset:2px}
 #new{position:absolute;right:13px;bottom:8px;padding:10px 17px;border:2px solid #171918;outline:1px solid white;min-width:134px;height:39px}
-#info{position:absolute;right:12px;top:15px;width:38px;height:38px;display:grid;place-items:center}
+#pause{position:absolute;left:187px;top:15px;width:35px;height:35px;display:grid;place-items:center;background:#0d211d99;color:white}
 #touch{display:none}
 @media (pointer:coarse),(max-width:740px){
+ #pause{left:auto;right:12px;top:15px}
  #touch{display:flex;position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:3%;width:94%;justify-content:space-between;pointer-events:none}
  #touch button{width:clamp(44px,11vw,72px);height:clamp(44px,11vw,72px);background:#10182085;color:white;font-size:23px;margin:2px;pointer-events:auto;border:1px solid #fffa}
  #touch button.down{background:#ffdf88;color:#181e25}
@@ -31,7 +32,7 @@ dialog{background:#152720ec;color:white;width:min(330px,90%);border:none;border-
 dialog::backdrop{background:#10162844}
 h1{font-size:22px;margin:0 0 15px}
 dialog div{display:flex;justify-content:space-between;margin:9px auto}
-dialog b{color:#ffe59c}dialog a{color:#abddcd}
+dialog b{color:#ffe59c}
 dialog button{padding:10px 14px;font-weight:bold}
 #back{background:#ffe59c;flex:1}
 dialog footer{display:flex;gap:8px;margin-top:22px}
@@ -46,9 +47,7 @@ dialog footer{display:flex;gap:8px;margin-top:22px}
   <div><span>LAST</span><strong id="last">–:––.––</strong></div>
   <div><span>BEST</span><strong id="best">–:––.––</strong></div>
 </section>
-<button id="info" aria-label="Pausa, controles y proyecto" title="Controles y proyecto (Esc)">
-<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true"><path d="M12 .7C5.7.7.6 5.8.6 12.1c0 5 3.2 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.3-3.9-1.3-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.7 1.2 3.4.9.1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.7 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.2 5.7.4.4.8 1.1.8 2.1v3.2c0 .3.2.6.8.5a11.4 11.4 0 0 0 7.7-10.8C23.5 5.8 18.4.7 12 .7Z"/></svg>
-</button>
+<button id="pause" aria-label="Pausa y controles" title="Pausa (Esc)"><svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
 <button id="new" title="Generar un nuevo circuito">Create new track</button>
 <div id="touch">
 <div><button data-code="ArrowLeft" aria-label="Izquierda">◀</button><button data-code="ArrowRight" aria-label="Derecha">▶</button></div>
@@ -68,7 +67,6 @@ dialog footer{display:flex;gap:8px;margin-top:22px}
 <div>Silenciar <b>M</b></div>
 <div>Pausa <b>Esc</b></div>
 <p id="tip">Suelta el freno de mano y corrige con contravolante para salir del derrape.</p>
-<a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">Three.js en GitHub ↗</a>
 <footer><button id="original">Pista original</button><button id="back">Continuar</button></footer><button id="quit" style="width:100%;margin-top:10px">Menú principal</button>
 </dialog>
 <script>/*BUNDLE*/</script>

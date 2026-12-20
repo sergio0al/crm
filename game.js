@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Peer} from 'peerjs'
 import {Room,rank,colors} from './network.js'
 import {Race,makeTrack,clamp,wrap} from './race.js'
-import {dispose,carView} from './geometry.js'
+import {dispose,carView,coverFocus} from './geometry.js'
 import {truck,skidMarks,tyreSmoke} from './vehicles.js'
 import {landscape} from './world.js'
 import {applyContact} from './contacts.js'
@@ -58,12 +58,13 @@ function reset(seed){
     track=makeTrack(seed)
     world=landscape(track)
     scene.add(world)
+    mapRoute()
     lightAt(0,-16)
   }
   car=new Race(track)
   sound()
   driveTime=finished=0
-  if(!room)try{car.best=Number(localStorage.getItem('pine-best-'+track.seed))||0}catch{}
+  if(!room)try{car.best=Number(localStorage.getItem('pine-valley-best-'+track.seed))||0}catch{}
   smoke.clear()
   marks.clear()
   look.set(0,0,0)
@@ -158,7 +159,7 @@ for(const button of document.querySelectorAll('[data-code]')){
   })
 }
 $('#new').onclick=e=>{e.currentTarget.blur();release();reset(Math.floor(Math.random()*1e8)+1)}
-$('#info').onclick=e=>{e.currentTarget.blur();pause()}
+$('#pause').onclick=e=>{e.currentTarget.blur();pause()}
 $('#back').onclick=pause
 $('#original').onclick=()=>{reset(0);pause()}
 dialog.onclose=()=>{release();document.activeElement?.blur()}
@@ -179,7 +180,7 @@ function drive(dt){
       $('#quit').textContent='Salir de la carrera'
       return
     }
-    if(!room)try{localStorage.setItem('pine-best-'+track.seed,car.best)}catch{}
+    if(!room)try{localStorage.setItem('pine-valley-best-'+track.seed,car.best)}catch{}
     say((car.last===car.best?'Récord  ':'Vuelta  ')+format(car.last))
   }
   if(!car.started)return
@@ -192,6 +193,7 @@ function drive(dt){
   const z=car.z+T.MathUtils.lerp(-7.1,clamp(car.vz*.17+(ahead.z-car.z)*.22,-7,7),lead)
   const k=1-Math.exp(-dt*8)
   look.x+=(x-look.x)*k;look.z+=(z-look.z)*k
+  look.y+=(car.road.y-look.y)*k
   dirty=true
 }
 function suspension(obj,ride,roll,pitch,rumble,kick,steer,tyres){
@@ -205,21 +207,34 @@ function suspension(obj,ride,roll,pitch,rumble,kick,steer,tyres){
     if(w.position.z<0)w.rotation.y=-steer*.46
   }
 }
+const up=new T.Vector3(0,1,0),groundNormal=new T.Vector3(),tilt=new T.Quaternion()
+function alignTruck(obj,a,gx,gz){
+  groundNormal.set(-gx,1,-gz).normalize()
+  tilt.setFromUnitVectors(up,groundNormal)
+  obj.quaternion.setFromAxisAngle(up,-a).premultiply(tilt)
+}
 function draw(){
   dirty=false
-  player.position.set(car.x,0,car.z)
-  player.rotation.y=-car.angle
+  player.position.set(car.x,car.road.y,car.z)
+  // Open the roof only over a tunnel or the lower road of the viaduct.
+  const below=track.tunnels.some(t=>Math.abs(car.road.s-t.s)<t.half+32) ||
+    Math.abs(car.road.s-track.underpass)<35
+  if(below)coverFocus.copy(player.position)
+  else coverFocus.set(0,100,0)
+  alignTruck(player,car.angle,car.road.dx*car.road.slope,car.road.dz*car.road.slope)
   const kick=clamp(Math.max(car.impact,car.crash)/13,0,1)*Math.sin(driveTime*74)
   suspension(player,car.ride,car.roll+clamp(car.yaw*car.speed*.002,-.09,.09),
     car.pitch,car.rumble,kick,car.steer,car.tyres)
   player.visible=car.safe<=0||Math.floor(car.safe*12)%2===0
-  camera.position.copy(offset).add(look)
+  camera.position.copy(offset).multiplyScalar(mode==='tour'?1.46:1).add(look)
   const shake=kick*.16+car.rumble*.85+Math.min(1,car.bump)*.052
   camera.lookAt(look.x+kick*.083,look.y+shake,look.z-kick*.083)
   camera.updateMatrixWorld()
   carView.copy(player.position).applyMatrix4(camera.matrixWorldInverse)
   if(Math.abs(look.x-sun.target.position.x)>21 || Math.abs(look.z-16-sun.target.position.z)>21)lightAt(look.x,look.z-16)
   hud()
+  $('#route').hidden=mode!=='tour'&&(!car.started||mode!=='race')
+  if(!$('#route').hidden)mapDrivers()
   renderer.render(scene,camera)
 }
 let then=performance.now(),bank=0
@@ -243,9 +258,12 @@ function frame(t){
 function show(page){
   mode=page
   const playing=page==='race'
-  document.body.classList.toggle('menu',!playing)
+  document.body.classList.toggle('menu',!playing&&page!=='tour')
+  document.body.classList.toggle('touring',page==='tour')
+  $('#tour').hidden=page!=='tour'
   document.body.classList.toggle('online',!!room)
-  $('#menu').hidden=playing
+  $('#menu').hidden=playing||page==='tour'
+  dirty=true
   for(const panel of document.querySelectorAll('#menu section>div:not(#logo)'))panel.hidden=panel.id!==page
   if(dialog.open)dialog.close()
   document.activeElement?.blur()
@@ -336,7 +354,7 @@ function onlineStart(){
     tag.textContent=p.name
     tag.style.setProperty('--car',colors[p.slot])
     $('#tags').append(tag)
-    rivals.set(p.slot,{obj,tag,ack:0})
+    rivals.set(p.slot,{obj,tag,ack:0,angle:Math.PI})
   }
   lastBoard=-Infinity
   show('race')
@@ -379,6 +397,7 @@ function syncRace(t,delta){
   count.hidden=seconds>.85&&!finished
   if(!count.hidden)count.textContent=seconds>=0?'¡YA!':Math.min(3,Math.ceil(-seconds))
   room.update(t,{x:car.x,z:car.z,vx:car.vx,vz:car.vz,a:car.angle,progress:finished?room.laps:car.progress,time:finished,
+    y:car.road.y,gx:car.road.dx*car.road.slope,gz:car.road.dz*car.road.slope,
     safe:car.safe>0,ride:car.ride,roll:car.roll,pitch:car.pitch,steer:car.steer})
   if(mode!=='race')return
   for(const [slot,rival] of rivals){
@@ -391,12 +410,14 @@ function syncRace(t,delta){
       const lead=clamp(seconds-pose.stamp,0,.1)+(corrected?0:.023)
       obj.position.x+=(pose.x+pose.vx*lead-obj.position.x)*blend
       obj.position.z+=(pose.z+pose.vz*lead-obj.position.z)*blend
-      obj.rotation.y+=wrap(-pose.a-obj.rotation.y)*blend
+      obj.position.y+=(pose.y+(pose.gx*pose.vx+pose.gz*pose.vz)*lead-obj.position.y)*blend
+      rival.angle+=wrap(pose.a-rival.angle)*blend
+      alignTruck(obj,rival.angle,pose.gx,pose.gz)
       suspension(obj,pose.ride,pose.roll,pose.pitch,0,0,pose.steer)
       obj.visible=!pose.time&&(!pose.safe||Math.floor(seconds*12)%2===0)
     }
     projected.copy(obj.position)
-    projected.y=2.3
+    projected.y+=2.3
     projected.project(camera)
     tag.hidden=!obj.visible||Math.abs(projected.z)>1
     tag.style.left=((projected.x+1)*50)+'%'
@@ -426,6 +447,65 @@ function syncRace(t,delta){
   }
   dirty=true
 }
+function mapPoint(p){
+  return [Math.round((p.x-p.z-132)*.72),Math.round((p.x+p.z+107)*.72)]
+}
+function mapRoute(){
+  const nodes=[]
+  for(let s=0;s<track.length;s+=2)nodes.push(mapPoint(track.at(s)).join(','))
+  const path='M'+nodes.join('L')+'Z'
+  $('#routeLine').setAttribute('d',path)
+  $('#routeTop').setAttribute('d',path)
+  const dots=$('#dots')
+  dots.replaceChildren()
+  for(let i=0;i<4;i++){
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle')
+    c.setAttribute('fill',colors[i])
+    c.setAttribute('stroke','#10292e')
+    c.setAttribute('stroke-width',6)
+    dots.append(c)
+  }
+}
+function mapDrivers(){
+  const dots=$('#dots').children
+  for(let i=0;i<4;i++){
+    const me=i===(room?.slot??0),p=me?car:room?.poses[i],el=dots[i]
+    el.style.display=p?'':'none'
+    if(!p)continue
+    const [x,y]=mapPoint(p)
+    el.setAttribute('cx',x);el.setAttribute('cy',y);el.setAttribute('r',me?19:14)
+  }
+}
+let stop=0
+function tour(step){
+  const [lake,cross]=track.bridges,[pass,canyon]=track.tunnels
+  const views=[
+    ['Puente del lago',lake.s],['Paso de montaña',pass.s-29],
+    ['Túnel de la sierra',pass.s],['Curvas alpinas',track.parts[10].s+7],
+    ['Viaducto azul',cross.s],['Bosque de otoño',track.parts[18].s+10],
+    ['Cañón rojo',canyon.s-36],['Túnel del cañón',canyon.s],
+    ['Paso inferior',track.underpass],['Última chicane',track.length-97]
+  ]
+  stop=(stop+step+views.length)%views.length
+  const [name,s]=views[stop],p=track.at(s)
+  car.x=p.x;car.z=p.z;car.angle=Math.atan2(p.dx,-p.dz)
+  car.road=track.nearest(p.x,p.z,s)
+  look.set(p.x,p.y,p.z)
+  $('#landmark').textContent=name
+  $('#distance').textContent=(stop+1)+' / '+views.length+'  ·  '+(track.length/1000).toFixed(2).replace('.',',')+' KM'
+  lightAt(p.x,p.z-10)
+  dirty=true
+}
+$('#explore').onclick=()=>{show('tour');stop=0;tour(0)}
+$('#prev').onclick=()=>tour(-1)
+$('#next').onclick=()=>tour(1)
+$('#return').onclick=()=>leave()
+window.addEventListener('keydown',e=>{
+  if(mode!=='tour')return
+  if(e.code==='Escape')leave()
+  if(e.code==='ArrowRight')tour(1)
+  if(e.code==='ArrowLeft')tour(-1)
+})
 $('#solo').onclick=()=>{reset(0);show('race')}
 $('#multi').onclick=()=>{$('#error').textContent='';show('connect')}
 $('#create').onclick=()=>openRoom('')
