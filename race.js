@@ -1,0 +1,224 @@
+export const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))
+export const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
+// Horizontal distance from the racing line, height and colour of the kerb.
+export const kerbProfile=[
+  [6.25,.005,0x62595b],[6.47,.01,0x695555],[6.54,.065,0xe3aa6a],
+  [6.62,.12,0xffdb83],[6.77,.16,0xffebaa],[7.20,.16,0xffe6a3],
+  [7.36,.085,0xffcc79],[7.40,.045,0xffb779]
+]
+export function groundHeight(d){
+  if(d<kerbProfile[0][0])return 0
+  for(let i=1;i<kerbProfile.length;i++){
+    const [end,h]=kerbProfile[i]
+    if(d<=end){
+      const [start,y]=kerbProfile[i-1]
+      return y+(h-y)*(d-start)/(end-start)
+    }
+  }
+  return .045
+}
+export function random(seed){
+  return () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+}
+
+// Tangent lines and exact circular arcs share the same distance coordinate
+// for rendering, collision detection, timing gates and recovery.
+export function makeTrack(seed=0) {
+  const rand = random(seed)
+  const vary = v => seed ? v + (rand()-.5)*16 : v
+  const west = vary(-53), east = vary(62), north = vary(-130), turn = vary(-57)
+  const far = vary(-93), mid = vary(-71)
+  const path = [[19,2,10],[-19,2,10],[-19,turn,11]]
+  if (!seed || rand()<.5) path.push([west,turn,12],[west,far,13],[0,far,13],[0,north,14])
+  else path.push([0,turn,10],[0,far,10],[west,far,11],[west,north,12])
+  if (!seed || rand()<.5) path.push([east,north,18],[east,mid,15],[19,mid,13])
+  else path.push([east,north,14],[east,-54,18],[19,-54,12])
+  // A chicane needs two radii and a tangent. Give it enough space.
+  if(path[3][0]===0) {
+    path[2][1]=path[3][1]=-53
+    path[2][2]=path[3][2]=9.4
+  }
+  const corners=path.map(([x,z,r],i)=>{
+    const prev=path[(i+path.length-1)%path.length], next=path[(i+1)%path.length]
+    const dx=Math.sign(x-prev[0]), dz=Math.sign(z-prev[1])
+    const ux=Math.sign(next[0]-x), uz=Math.sign(next[1]-z)
+    r=Math.min(r,Math.hypot(x-prev[0],z-prev[1])*.498,Math.hypot(next[0]-x,next[1]-z)*.498)
+    return {x:x-dx*r,z:z-dz*r,cx:x-dx*r+ux*r,cz:z-dz*r+uz*r,
+      endX:x+ux*r,endZ:z+uz*r,r,sign:dx*uz-dz*ux,a:Math.atan2(dz,dx)}
+  })
+  let length=0
+  const parts=[]
+  for(let i=0;i<corners.length;i++){
+    const c=corners[i], n=corners[(i+1)%corners.length]
+    const arc=c.r*Math.PI*.5
+    parts.push({...c,s:length,len:arc})
+    length+=arc
+    const len=Math.hypot(n.x-c.endX,n.z-c.endZ)
+    parts.push({x:c.endX,z:c.endZ,a:n.a,s:length,len,dx:Math.cos(n.a),dz:Math.sin(n.a)})
+    length+=len
+  }
+  function point(p,t) {
+    if(!p.r) return {x:p.x+t*p.dx,z:p.z+t*p.dz,dx:p.dx,dz:p.dz,s:p.s+t}
+    const a=p.a+t*p.sign/p.r,dx=Math.cos(a),dz=Math.sin(a)
+    return {x:p.cx+p.r*p.sign*dz,z:p.cz-p.r*p.sign*dx,dx,dz,s:p.s+t}
+  }
+  function at(s) {
+    s=(s%length+length)%length
+    const p=parts.find(p=>p.s+p.len>=s)
+    return point(p,s-p.s)
+  }
+  function nearest(x,z){
+    let best=Infinity, hit
+    for(const p of parts){
+      let t
+      if(p.r){
+        const angle=Math.atan2((x-p.cx)*p.sign,(p.cz-z)*p.sign)
+        t=wrap(angle-p.a)*p.sign*p.r
+      } else t=(x-p.x)*p.dx+(z-p.z)*p.dz
+      const pt=point(p,clamp(t,0,p.len)), d=(x-pt.x)**2+(z-pt.z)**2
+      if(d<best){best=d;hit=pt}
+    }
+    hit.side=(z-hit.z)*hit.dx-(x-hit.x)*hit.dz
+    hit.distance=Math.sqrt(best)
+    return hit
+  }
+  const finish=nearest(19,-32).s
+  return {seed,parts,point,at,length,nearest,finish}
+}
+
+export class Race {
+  constructor(track) {
+    this.track=track
+    this.x=3.82; this.z=7.1; this.angle=-.735
+    this.vx=this.vz=this.yaw=this.steer=this.slip=this.impact=0
+    this.started=false; this.lap=1; this.timer=0; this.last=0; this.best=0
+    this.road=track.nearest(this.x,this.z)
+    this.previous=this.road.s
+    this.remaining=track.finish-this.previous
+    this.tyres=[0,0,0,0]
+    this.kerb=this.outer=this.roll=this.pitch=this.ride=this.rumble=0
+    this.bump=this.scrape=this.crash=this.strike=this.safe=0
+    this.travel=0
+  }
+  grid(slot){
+    this.x=19+[-1.55,1.55,-4.65,4.65][slot]
+    this.z=-32
+    this.angle=Math.PI
+    this.road=this.track.nearest(this.x,this.z)
+    this.previous=this.road.s
+    this.remaining=this.track.length
+    this.started=true
+  }
+  get progress(){
+    return this.lap-this.remaining/this.track.length
+  }
+  recover(){
+    const pt=this.road
+    this.x=pt.x; this.z=pt.z; this.angle=Math.atan2(pt.dx,-pt.dz)
+    this.vx=this.vz=this.yaw=this.steer=this.slip=0
+    this.road=this.track.nearest(this.x,this.z)
+    this.safe=1.2
+    this.impact=this.crash=this.bump=this.scrape=this.strike=0
+    this.ride=this.roll=this.pitch=this.rumble=this.kerb=this.outer=0
+    this.tyres.fill(0)
+    if(this.started) this.timer+=1
+  }
+  sampleRoad(dt){
+    const speed=this.speed, sn=Math.sin(this.angle),cs=Math.cos(this.angle)
+    this.travel+=speed*dt
+    let kerb=0,outer=0
+    // Same axle positions and order as the four wheel meshes.
+    for(let i=0;i<4;i++){
+      const side=i<2?-.792:.792, fwd=i%2?-.97:.96
+      const d=this.road.distance<4.5?0:this.track.nearest(
+        this.x+side*cs+fwd*sn,this.z+side*sn-fwd*cs).distance
+      kerb+=clamp((d-6.24)/.28,0,1)*.25
+      outer+=clamp((d-7.32)/.14,0,1)*.25
+      this.tyres[i]=groundHeight(d)
+    }
+    this.bump=Math.max(0,this.bump-7*dt,
+      (Math.abs(kerb-this.kerb)*3+Math.abs(outer-this.outer)*2)*Math.min(speed/10,1))
+    this.kerb=kerb
+    this.outer=outer
+    const [lf,lr,rf,rr]=this.tyres
+    const k=1-Math.exp(-dt*24)
+    this.roll+=((rf+rr-lf-lr)*.32-this.roll)*k
+    this.pitch+=((lf+rf-lr-rr)*.26-this.pitch)*k
+    this.ride+=((lf+rf+lr+rr)*.25-this.ride)*k
+    this.rumble=(kerb*.058+outer*.09)*Math.min(1,speed/10)*Math.sin(this.travel*4.8)
+  }
+  confine(){
+    const road=this.road=this.track.nearest(this.x,this.z)
+    const side=Math.sign(road.side), nx=-road.dz*side,nz=road.dx*side
+    const radius=.83+.6*Math.abs(nx*Math.sin(this.angle)-nz*Math.cos(this.angle))
+    const depth=road.distance+radius-8.2
+    if(depth>0){
+      this.x-=depth*nx; this.z-=depth*nz
+      const into=this.vx*nx+this.vz*nz
+      if(into>0) {
+        this.impact=Math.max(this.impact,into)
+        this.strike=Math.max(this.strike,into)
+        this.scrape=Math.max(this.scrape,Math.min(1,this.speed/14))
+        const loss=1-Math.min(.25,into*.018)
+        this.vx=(this.vx-1.24*into*nx)*loss
+        this.vz=(this.vz-1.24*into*nz)*loss
+      }
+      this.road=this.track.nearest(this.x,this.z)
+    }
+  }
+  get speed(){ return Math.hypot(this.vx,this.vz) }
+  step(dt,control) {
+    const {turn,gas,brake,hand}=control
+    if(!this.started && !gas && !brake) return
+    // The opening pose catches the truck sliding out of the bend.
+    if(!this.started && gas && this.z>6) {
+      this.vx=-10; this.vz=-1; this.yaw=-3.8; this.steer=-.87
+    }
+    this.started=true
+    this.timer+=dt
+    this.safe=Math.max(0,this.safe-dt)
+    this.crash=Math.max(0,this.crash-55*dt)
+    this.impact=Math.max(0,this.impact-50*dt)
+    this.scrape=Math.max(0,this.scrape-6*dt)
+    this.sampleRoad(dt)
+    const speed=this.speed
+    const forward=this.vx*Math.sin(this.angle)-this.vz*Math.cos(this.angle)
+    this.steer+=(turn-this.steer)*(1-Math.exp(-dt*(turn ? 13:18)))
+    const reverse=forward<-.4
+    const limit=3.05-.046*Math.min(30,speed)
+    const target=this.steer*limit*Math.min(1,speed/4)*(reverse?-1:1)*(hand?1.32:1)
+    this.yaw+=(target-this.yaw)*(1-Math.exp(-dt*(hand?6:11)))
+    this.angle=wrap(this.angle+this.yaw*dt)
+    const sn=Math.sin(this.angle),cs=Math.cos(this.angle)
+    const lateral=this.vx*cs+this.vz*sn
+    const drive=gas ? (reverse?28:17) : brake ? (forward>0?30:8) * -1 : 0
+    const drift=clamp((speed-4)/9,0,1)
+    // The rear loses grip in a sustained turn. Countersteer brings it back.
+    const counter=lateral*this.steer>0
+    const grip=hand ? .48 : 10-(counter?5.4:6.85+1.85*Math.abs(this.steer))*drift
+    const drag=.10+.016*speed+(gas||brake?0:.46)+(hand ? .76 : 0)+this.kerb*.4+this.outer*.85
+    const traction=1-.32*this.kerb-.20*this.outer
+    const pull=lateral*(1-Math.exp(-grip*traction*dt))
+    this.vx+=(drive*sn-this.vx*drag)*dt-pull*cs
+    this.vz+=(-drive*cs-this.vz*drag)*dt-pull*sn
+    if(this.speed<.25 && !gas && !brake) this.vx=this.vz=0
+    this.slip=Math.abs(lateral)
+    this.x+=this.vx*dt; this.z+=this.vz*dt
+    this.confine()
+    const road=this.road
+    const length=this.track.length
+    let ds=road.s-this.previous
+    if(ds>length/2) ds-=length
+    if(ds<-length/2) ds+=length
+    this.previous=road.s
+    this.remaining-=ds
+    if(this.remaining<=0){
+      this.remaining+=length
+      this.last=this.timer
+      this.best=Math.min(this.best||Infinity,this.timer)
+      this.lap++; this.timer=0
+      return true
+    }
+    return false
+  }
+}

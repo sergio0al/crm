@@ -1,0 +1,97 @@
+<style>
+[hidden],body.menu #hud,body.menu #new,body.menu #touch,body.menu #info,body.online #new,body.menu #board,body.menu #count{display:none!important}
+#menu{position:fixed;inset:0;display:flex;align-items:center;padding:clamp(24px,8vw,156px);background:linear-gradient(90deg,rgba(8,28,30,.95),rgba(8,28,30,.81) 23%,rgba(8,28,30,.11) 63%,transparent);overflow:auto;font-family:"Segoe UI",Arial,sans-serif;touch-action:pan-y}
+#menu section{width:min(360px,100%);margin-block:auto}
+#logo{display:flex;align-items:center;gap:12px;color:#ffdf85;font-size:12px;font-weight:800;letter-spacing:3.2px;text-transform:uppercase}
+#logo:before{content:"";width:48px;height:24px;transform:skew(-14deg);background:conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/16px 16px}
+#menu h1{font:1000 clamp(68px,7vw,110px)/.86 "Arial Black",Arial,sans-serif;letter-spacing:-.075em;transform:skewX(-11deg);margin:22px 0 38px 6px;-webkit-text-stroke:.025em;filter:drop-shadow(0 6px #0e292d)}
+#menu h1 em{display:block;color:#ffdf85;font-style:normal}
+#menu h2{font-size:34px;letter-spacing:-1.6px;line-height:1.04;margin:20px 0 25px}
+#menu button,#menu input,#menu select{width:100%;display:flex;align-items:center;gap:13px;border-radius:13px;min-height:54px;font:bold 16px "Segoe UI",Arial,sans-serif;color:white;background:#193434ed;border:1px solid #ffffff3d;padding:12px 18px;margin:10px 0;text-align:left;transition:background .16s,transform .16s;outline-offset:3px}
+#menu button:after{content:"›";margin-left:auto;font:24px/1 Arial}
+#menu button:hover{background:#345653;transform:translateX(3px)}
+#menu button.primary{background:#ffde84;color:#142e2d;border-color:#fff1b690;box-shadow:0 4px 0 #b88d3d}
+#menu button.primary:hover{background:#ffeaac}
+#menu button:disabled{opacity:.55;cursor:default;transform:none}
+#menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#menu button.minor{background:transparent;box-shadow:none;border:0;padding:4px 0;font-size:14px;min-height:32px;color:#d4e5e3;margin-top:20px}
+#menu button.minor:after{content:none}
+#menu p,#menu label{font-size:14px;font-weight:500;line-height:1.46;color:#d3e2e0}
+#menu label{display:block;margin-top:14px}
+#menu input,#menu select{background:#102827c9;min-height:46px;font-weight:500;margin:5px 0;user-select:text}
+#menu select option{background:#142c2c}
+#menu input::placeholder{color:#b4c7c6}
+#menu input:focus,#menu select:focus,#menu button:focus-visible{outline:2px solid #ffe192}
+#menu #code{letter-spacing:.24em;text-transform:uppercase}
+#menu #copy{user-select:text;color:#ffde84;letter-spacing:.16em;font-size:28px;justify-content:space-between}
+#menu #copy:after{content:attr(data-caption);font:bold 12px "Segoe UI",sans-serif;letter-spacing:0;color:white}
+#menu #error{background:#471e23e6;border-radius:11px;color:#ffcfc4;padding:10px 14px}
+#menu #error:empty{display:none}
+#menu .row{display:flex;align-items:center;gap:10px}
+#menu .row>*{flex:1}
+#menu .row button{justify-content:center;text-align:center;padding:12px 6px;font-size:14px}
+#menu .row button:after{content:none}
+#menu .driver,#board div{display:flex;align-items:center;gap:10px;font-weight:bold}
+.driver{padding:10px 0;font-size:16px;border-bottom:1px solid #fff3}
+.driver:before,#board div:before{content:"";width:10px;height:10px;background:var(--car);border-radius:3px;transform:skewX(-10deg)}
+.driver small,#board small{margin-left:auto;color:#e5efed;font-size:12px}
+#board{position:absolute;top:132px;left:11px;min-width:168px;background:#0d211dba;backdrop-filter:blur(8px);padding:9px 13px;border-radius:10px}
+#board div{padding:4px 0}
+#count{position:absolute;left:50%;top:19%;transform:translate(-50%,-50%) skewX(-11deg);font:1000 clamp(48px,7vw,110px)/1 Arial,sans-serif;color:#ffe08b;text-shadow:0 5px #1c3434,0 8px 26px #16232395}
+#tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#tags span{position:absolute;padding:4px 8px;color:#142223;background:var(--car);border-radius:5px;transform:translate(-50%,-100%);font-weight:bold;box-shadow:0 2px 6px #0002}
+body.menu #tags{display:none}
+#menu details{margin:22px 0;color:#d3e2e0;font-size:14px}
+#menu summary{cursor:pointer;font-weight:bold}
+#menu details p{margin:8px 0;line-height:1.7}
+@media(max-width:850px){#menu{background:linear-gradient(90deg,#0d2525ed,#0d252578);padding:26px;justify-content:center}#menu h1{font-size:clamp(64px,12vh,84px)}#board{top:110px;transform:scale(.82);transform-origin:top left}}
+@media(max-height:570px){#menu{padding-block:18px}#menu h1{font-size:54px;margin-block:14px 20px}#menu h1 em{display:inline;margin-left:.1em}#menu button{min-height:42px;padding-block:8px}#menu h2{font-size:26px;margin-block:14px}#menu details{margin:14px 0}}
+@media(max-width:360px){#menu{padding:18px}#new{font-size:10px;right:57px}#hud{left:6px;transform:scale(.75)}#board{left:6px;top:102px}}
+@media(max-width:550px){#count{left:65%;top:21%}#notice{top:26%}}
+</style>
+<div id="tags"></div>
+<div id="board" hidden></div>
+<div id="count" hidden></div>
+<main id="menu">
+<section>
+<div id="logo">Pine Circuit</div>
+<div id="home">
+<h1>PINE<em>DRIFT</em></h1>
+<button id="solo" class="primary"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4m0 8 3-4m3-2 2-2"/></svg>Contrarreloj</button>
+<button id="multi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2m1-16a4 4 0 0 1 0 7m2 3q3 1 3 6"/></svg>Multijugador</button>
+<details><summary>Cómo jugar</summary><p>Acelera con W o ↑ y frena con S o ↓.<br>Gira con A y D o con ← y →.<br>Pulsa Espacio para soltar la trasera y gira en sentido contrario para recuperar el agarre.<br>R te devuelve a pista. Esc abre el menú.</p></details>
+</div>
+<div id="connect" hidden>
+<h2>Multijugador</h2>
+<p>Crea una sala para hasta 4 pilotos o entra con el código de un amigo.</p>
+<label>Nombre de piloto<input id="name" maxlength="14" placeholder="Piloto" autocomplete="off"></label>
+<button id="create" class="primary">Crear sala</button>
+<form id="join">
+<label>Código de sala<input id="code" required placeholder="ABC123" maxlength="6" minlength="6" pattern="[A-Za-z0-9]{6}" autocomplete="off" spellcheck="false"></label>
+<button type="submit">Unirse a la carrera</button>
+</form>
+<p id="error" role="alert"></p>
+<button class="minor leave">← Menú principal</button>
+</div>
+<div id="waiting" hidden><h2>Conectando…</h2><p>Estableciendo la conexión con PeerJS.</p><button class="minor leave">← Cancelar</button></div>
+<div id="lobby" hidden>
+<h2>Sala privada</h2>
+<p>Comparte este código con tus amigos.</p>
+<button id="copy" data-caption="Copiar"></button>
+<div id="roster"></div>
+<div class="row" id="settings">
+<label>Vueltas<select id="laps"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<label>Circuito<select id="course"><option value="0">Original</option><option value="1">Aleatorio</option></select></label>
+</div>
+<p id="lobbyStatus"></p>
+<button class="primary" id="start">Iniciar carrera</button>
+<button class="minor leave">← Salir de la sala</button>
+</div>
+<div id="results" hidden><h2 id="outcome">Clasificación</h2>
+<div id="ranking"></div>
+<p id="resultStatus"></p>
+<button id="again" class="primary">Volver a la sala</button>
+<button class="minor leave">← Menú principal</button>
+</div>
+</section>
+</main>
