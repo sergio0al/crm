@@ -58,7 +58,69 @@ body.menu #tags{display:none}
 #route{position:absolute;bottom:19px;left:15px;width:clamp(110px,13vw,200px);filter:drop-shadow(0 2px 3px #0005);pointer-events:none}
 body.touring #route{position:absolute;top:74px;bottom:auto}
 body.touring #hud,body.touring #new,body.touring #touch,body.touring #pause,body.menu #route{display:none!important}
-@media(pointer:coarse),(max-width:740px){body:not(.touring) #route{display:none}}
+@media(pointer:coarse),(max-width:740px){body:not(.touring) #route{bottom:102px;left:8px;width:98px}}
+@media(max-width:550px){body:not(.touring) #route{bottom:195px;width:78px}}
+@media(max-height:500px){body:not(.touring) #route{display:none}body.touring #route{width:90px}}
+#menu #garageOpen small{font-size:13px;font-weight:600;color:#c5dcd5;display:flex;align-items:center;gap:7px;margin-left:auto}
+#menu #garageOpen:after{margin-left:2px}
+#chosen:before{content:"";width:10px;height:10px;background:var(--paint);border-radius:3px;transform:skewX(-12deg)}
+body.garage #menu{justify-content:center;padding:20px;background:#082323a8;backdrop-filter:blur(7px)}
+body.garage #logo{display:none}
+body.garage #menu section{width:min(434px,100%);background:linear-gradient(145deg,#244745,#0e2527 69%);border:1px solid #ffffff27;padding:22px 26px;border-radius:26px;box-shadow:0 12px 60px #08242566}
+#garage header,#garage .metric,#garage .engine{display:flex;align-items:center;justify-content:space-between}
+#garage header{color:#ffdf85;letter-spacing:2.5px;font-weight:800;text-transform:uppercase}
+#garage #position{color:#e2f0ed;letter-spacing:1px}
+#garage .stage{position:relative;background:radial-gradient(ellipse at 50% 65%,#6eab9b68,transparent 68%)}
+#garage canvas{width:100%;height:clamp(150px,27vh,236px);cursor:grab}
+#garage canvas:active{cursor:grabbing}
+#menu .stage button{position:absolute;top:50%;transform:translateY(-50%);border-radius:50%;width:40px;height:40px;min-height:0;padding:0;justify-content:center;font:26px/1 Arial;margin:0;background:#0e282db3}
+#menu .stage button:hover{background:#436965}
+#menu .stage button:after,#menu #listen:after{content:none}
+#carNext{right:0}
+#garage #carName{margin:0 0 7px;font-size:34px;letter-spacing:-1.3px;font-style:italic}
+#garage .engine{color:#c3dfd8;font-size:13px;margin-bottom:19px;gap:8px}
+#menu #listen{width:auto;font-size:12px;padding:7px 10px;gap:5px;min-height:0;margin:0;white-space:nowrap;border-radius:10px}
+#listen svg{width:16px;height:16px}
+#menu #listen.playing{color:#ffdf85;border-color:#ffdf85}
+#garage .metric{font-size:14px;color:#d7e9e5}
+#garage .metric b{color:#fff}
+#garage .bar{height:6px;border-radius:4px;background:#ffffff20;margin:6px 0 13px;overflow:hidden}
+#garage .bar i{display:block;height:100%;background:#ffdf85;border-radius:4px;transition:width .26s}
+#menu #pick{margin-top:22px}
+#menu #cancelPick{justify-content:center;margin:15px 0 0}
+@media(max-width:425px){body.garage #menu{padding:10px}body.garage #menu section{padding:18px 16px}#garage .engine{font-size:12px}#garage canvas{height:185px}}
+.cash{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;letter-spacing:.3px;color:#ffe08c;font-size:13px;font-weight:800}
+.cash:before{content:"";width:11px;height:11px;border:2px solid #ffdf85;border-radius:50%;background:#eda643;box-shadow:inset 0 0 0 2px #c78423,0 2px #9a6523}
+#logo .cash{margin-left:auto}
+#menu #careerOpen small{font-weight:600;opacity:.76;margin-left:auto}
+#menu #careerOpen:after{margin-left:0}
+#menu #career h2,#menu #payout h2{margin-bottom:10px}
+#menu #levels button{text-align:left;padding:11px 12px;gap:12px;margin:8px 0}
+#levels .num{display:grid;place-items:center;min-width:34px;height:34px;background:#ffffff1a;border-radius:9px;font-weight:800;font-style:italic}
+#menu #levels button.current{border-color:#ffe08c;background:#214440}
+#levels .current .num{background:#ffdf85;color:#112c2d}
+#levels .win .num{color:#70edbe}
+#menu #levels button:after{content:none}
+#levels small{display:block;color:#c3dad6;font-size:12px;font-weight:500;margin-top:3px}
+#levels b{margin-left:auto;white-space:nowrap;color:#ffe08c;font-size:13px}
+#menu #levels button:disabled{opacity:.79;background:#12292de6;color:#c6d9d7}
+#menu #levels button:disabled b{color:#b4ccc9}
+#levels svg{width:17px;height:17px}
+#payout #earnings{color:#ffdf85;font:bold italic 44px/1.1 Arial;letter-spacing:-1px;margin:16px 0}
+#payout #advancement{background:#0d2525ce;padding:12px;border-radius:10px}
+#menu #payout .row button{min-height:44px}
+#menu #saveFail{color:#ffd7ca;background:#612525;padding:10px}
+#paintShop{border-top:1px solid #ffffff25;padding-top:12px}
+#paintShop>div{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:13px}
+#menu #swatches{justify-content:flex-start;gap:12px;margin-top:12px}
+#menu #swatches button{margin:0;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:var(--swatch);border:2px solid #ffffff50;box-shadow:inset 0 -5px #0002}
+#menu #swatches button:after{content:none}
+#menu #swatches button[aria-pressed=true]{outline:2px solid white;outline-offset:3px}
+#menu #pick{margin-top:17px}
+#menu #pick:disabled{opacity:.9;background:#345455;color:#ddebe8;box-shadow:none}
+#menu #cancelPick{margin-top:9px}
+body.garage #garage canvas{height:clamp(145px,24vh,219px)}
+@media(max-width:390px){#menu #levels button{gap:7px;padding:10px 8px;font-size:14px}#levels small{font-size:11px}#logo{letter-spacing:1.6px}}
 </style>
 <svg id="route" viewBox="-250 -250 500 500" aria-label="Mapa del circuito" hidden>
   <path id="routeLine" fill="none" stroke="#14272ade" stroke-width="23" stroke-linejoin="round"/>
@@ -77,13 +139,53 @@ body.touring #hud,body.touring #new,body.touring #touch,body.touring #pause,body
 <div id="count" hidden></div>
 <main id="menu">
 <section>
-<div id="logo">Pine Circuit</div>
+<div id="logo">Pine Circuit <span class="cash">0 CR</span></div>
+<p id="saveFail" hidden>Tu navegador ha bloqueado el guardado. El progreso solo durará esta sesión.</p>
 <div id="home">
 <h1>PINE<em>DRIFT</em></h1>
-<button id="solo" class="primary"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4m0 8 3-4m3-2 2-2"/></svg>Contrarreloj</button>
+<button id="careerOpen" class="primary"><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2v1q0 6 5 6m11-7h4v1q0 6-5 6m-5 3v6m-4 0h8"/></svg>Carrera <small id="completed"></small></button>
+<button id="solo"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4m0 8 3-4m3-2 2-2"/></svg>Contrarreloj</button>
 <button id="multi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2m1-16a4 4 0 0 1 0 7m2 3q3 1 3 6"/></svg>Multijugador</button>
+<button id="garageOpen"><svg viewBox="0 0 24 24"><path d="m3 11 2.5-6h13l2.5 6v8h-3v-2H6v2H3Zm0 0h18M6 14h2m8 0h2"/></svg>Garaje <small id="chosen"></small></button>
 <button id="explore"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17M15 5v17"/></svg>Ver circuito</button>
-<details><summary>Cómo jugar</summary><p>Acelera con W o ↑ y frena con S o ↓.<br>Gira con A y D o con ← y →.<br>Pulsa Espacio para soltar la trasera y gira en sentido contrario para recuperar el agarre.<br>R te devuelve a pista. Esc abre el menú.</p></details>
+<button id="options"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>Ajustes</button>
+<details><summary>Cómo jugar</summary><p>Acelera con W o ↑ y frena con S o ↓.<br>Gira con A y D o con ← y →.<br>Pulsa Espacio para soltar la trasera y gira en sentido contrario para recuperar el agarre.<br>En manual, E sube una marcha y Q baja una.<br>R te devuelve a pista. P abre el menú.</p></details>
+</div>
+<div id="career" hidden>
+<h2>Carrera</h2>
+<p>Compite contra bots. Gana créditos por terminar y cumple el objetivo para desbloquear el siguiente nivel.</p>
+<div id="levels"></div>
+<p>El premio indicado es por ganar. Las demás posiciones también cobran.</p>
+<button class="minor leave">← Menú principal</button>
+</div>
+<div id="payout" hidden>
+<h2 id="placement"></h2>
+<p id="raceTime"></p>
+<div id="earnings"></div>
+<div id="standing"></div>
+<p id="advancement"></p>
+<button id="nextLevel" class="primary">Siguiente nivel</button>
+<div class="row"><button id="repeatLevel">Repetir</button><button id="goGarage">Garaje</button></div>
+<button class="minor" id="allLevels">← Ver niveles</button>
+</div>
+<div id="garage" hidden>
+<header>Garaje <span id="position"></span></header>
+<div class="stage">
+  <canvas id="model" aria-label="Vista 3D del coche. Arrastra para girar."></canvas>
+  <button id="carPrev" aria-label="Coche anterior">‹</button>
+  <button id="carNext" aria-label="Coche siguiente">›</button>
+</div>
+<h2 id="carName" aria-live="polite"></h2>
+<div class="engine"><span id="motorName"></span><button id="listen"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0q3 3 0 6m3-9q6 6 0 12"/></svg><span>Escuchar</span></button></div>
+<div class="metric">Velocidad punta <b id="maxSpeed"></b></div><div class="bar"><i></i></div>
+<div class="metric">Aceleración · 0–80 km/h <b id="acceleration"></b></div><div class="bar"><i></i></div>
+<div class="metric">Derrape <b id="drift"></b></div><div class="bar"><i></i></div>
+<div id="paintShop">
+  <div><strong id="paintName">Pintura</strong><span class="cash"></span></div>
+  <div id="swatches" aria-label="Pinturas"></div>
+</div>
+<button id="pick" class="primary">Elegir coche</button>
+<button id="cancelPick" class="minor">← Volver al menú</button>
 </div>
 <div id="connect" hidden>
 <h2>Multijugador</h2>

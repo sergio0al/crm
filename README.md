@@ -2,6 +2,22 @@
 
 Abre **index.html** con un navegador moderno compatible con WebGL 2. El archivo incluye Three.js, PeerJS, todos los modelos y los sonidos sintetizados. La contrarreloj funciona sin conexión.
 
+El circuito principal mide 1,22 km. En **Ver circuito**, usa ← y → para recorrer diez vistas del trazado y pulsa **Menú principal** para volver. En carrera, el minimapa indica tu posición. En el cruce del viaducto puedes pasar por debajo de otro piloto sin chocar con él.
+
+## Carrera
+
+Elige **Carrera** y pulsa **Primer duelo**. Hay seis niveles con uno a tres bots, objetivos diferentes y carreras de una o dos vueltas. El primer nivel se supera con terminar. Puedes pausar y reintentar con P.
+
+Al terminar recibes créditos del juego según tu posición, incluso si no cumples el objetivo. Puedes repetir carreras para ganar más. Reiniciar o abandonar antes de la meta no da créditos. El navegador guarda tu saldo, las mejores posiciones y las pinturas compradas en este dispositivo.
+
+En el garaje, selecciona un color para previsualizarlo. **Comprar y equipar** descuenta los créditos indicados y desbloquea esa pintura para todos los coches. Cada modelo conserva su color por separado.
+
+## Garaje
+
+En **Garaje**, usa las flechas para comparar los cuatro coches. Arrastra la vista 3D para girar el modelo y pulsa **Escuchar** para oír el motor. Confirma la elección antes de entrar en una sala o iniciar la contrarreloj. El navegador guarda tu coche y los récords de cada modelo por separado.
+
+El Pino 4×4 conserva el manejo original. El Furia GT tiene la mayor velocidad punta, el Rayo RS destaca en aceleración y agarre, y el Nébula S permite los derrapes más largos. La aceleración se mide en la recta de salida con cambio automático.
+
 ## Jugar con amigos
 
 1. Cada piloto abre su propia copia de **index.html**. Todos deben usar la misma versión. La dirección del servidor de desarrollo solo funciona en el ordenador donde se ejecuta.
@@ -19,10 +35,13 @@ PeerJS requiere internet para conectar a los participantes. La señalización us
 | S / ↓ | Frenar o dar marcha atrás |
 | A D / ← → | Girar |
 | Espacio | Freno de mano |
+| E / Q | Subir o bajar una marcha en modo manual |
 | R | Volver al centro de la pista |
 | Esc / P | Menú y pausa en contrarreloj |
 | Enter | Reiniciar contrarreloj |
 | M | Sonido |
+
+En **Ajustes** o durante la pausa puedes elegir cambio **Automático** o **Manual**. El navegador recuerda tu elección. En manual hay cuatro marchas. Cuando el número se ilumine en rojo, pulsa E para subir de marcha. Reduce con Q al salir de una curva lenta. En pantallas táctiles usa + y − junto al velocímetro. En ambos modos, mantén el freno cuando el coche se detenga para dar marcha atrás.
 
 En la salida de contrarreloj, acelera y gira a la derecha al llegar a la primera curva. Da un toque de freno de mano antes del vértice, suéltalo y corrige con contravolante. El giro es relativo al coche.
 

@@ -66,8 +66,10 @@ function bridge(group,b,lake){
   for(const sign of [-1,1]){
     for(const dir of [-1,1]){
       const px=x+dir*top,pz=z+sign*9.68
-      work.box(px,h*.5-.24,z,1.96,h+.2,17.4,0x71809c)
-      work.box(px,h-.96,z,2.45,.76,19.5,0x4a5870)
+      if(sign===1){
+        work.box(px,h*.5-.24,z,1.96,h+.2,17.4,0x71809c)
+        work.box(px,h-.96,z,2.45,.76,19.5,0x4a5870)
+      }
       work.box(px,.3,pz,2.6,.9,2.6,0x546476)
       const tall=lake?12:5.7
       work.box(px,(h+tall)*.5,pz,1.36,h+tall,1.28,color,.09)
@@ -79,8 +81,12 @@ function bridge(group,b,lake){
         work.box(u,y*.5-.3,z+sign*6.4,1.5,Math.max(.18,y-.35),2.3,0x75849b)
         work.box(u,y-.98,z+sign*6.4,2.25,.58,4.6,0x566a82)
       }
-      beam(work,px,h+tall-.3,pz,x+dir*(top+8),h+.3,pz,.18,0xf7eed4)
-      beam(work,px,h+tall-.3,pz,x+dir*(top+13),h-1,pz,.19,0xf7eed4)
+      for(const d of [8,13]){
+        const u=x+dir*(top+d),m=d/ramp,y=h*(1-m)**2*(1+2*m)
+        const anchor=z+sign*9.3
+        work.box(u,y+.12,anchor,.82,1.28,1.18,color)
+        beam(work,px,h+tall-.3,pz,u,y+.37,anchor,.19,0xf7eed4)
+      }
     }
     const pz=z+sign*9.68
     if(lake){
@@ -159,11 +165,11 @@ function tunnel(group,t,desert,rand){
       rock(hill,x+side*19,1,z+dz,5.8,5+rand()*4,5.3,rockColors[2],rand())
     }
   }
-  for(let d=-half+5;d<half-2;d+=5){
+  for(let d=-half+5;d<=half-4;d+=5){
     for(let i=-1;i<=1;i++){
       const high=4+rand()*3.5
-      rock(hill,x+i*7,8.5,z+d,7,high,5.15,rockColors[Math.floor(rand()*4)],rand()*.25)
-      if(!desert&&high>5.5)rock(hill,x+i*7,8.5+high*.62,z+d,4.6,high*.46,3.84,0xe9f3ff,rand()*.25)
+      rock(hill,x+i*7,9.6,z+d,7,high,5.15,rockColors[Math.floor(rand()*4)],rand()*.25)
+      if(!desert&&high>5.5)rock(hill,x+i*7,9.6+high*.62,z+d,4.6,high*.46,3.84,0xe9f3ff,rand()*.25)
     }
   }
   hill.mesh(group,covered)

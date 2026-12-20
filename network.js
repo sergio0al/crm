@@ -1,7 +1,8 @@
 
 import {Contacts} from './contacts.js'
 
-const prefix='pinedrift-v3-'
+import {carId,paintId} from './cars.js'
+const prefix='pinedrift-v4-'
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>alphabet[v%32]).join('')
 const nick=s=>String(s??'').replace(/[\x00-\x1f<>]/g,'').trim().slice(0,14)||'Piloto'
@@ -25,7 +26,9 @@ export function rank(players,poses) {
 // One reliable WebRTC data channel per guest. Only the host changes the
 // roster, starts a round and distributes the shared standings.
 export class Room {
-  constructor(name,joinCode,hooks,Peer){
+  constructor(name,joinCode,hooks,Peer,model=0,paint=0){
+    this.paint=paintId(paint)
+    this.model=carId(model)
     this.host=!joinCode
     this.code=joinCode||code()
     this.hooks=hooks
@@ -58,7 +61,7 @@ export class Room {
       if(this.host){
         clearTimeout(this.deadline)
         this.phase='lobby'
-        this.players=[{slot:0,name:this.name}]
+        this.players=[{slot:0,name:this.name,model:this.model,paint:this.paint}]
         this.lobby()
       }else this.connect(peer.connect(prefix+this.code,{reliable:true,serialization:'json'}))
     })
@@ -109,7 +112,7 @@ export class Room {
         }
         slot=[1,2,3].find(i=>!this.links.has(i))
         this.links.set(slot,conn)
-        this.players.push({slot,name:nick(msg.name)})
+        this.players.push({slot,name:nick(msg.name),model:carId(msg.model),paint:paintId(msg.paint)})
         this.send(conn,{type:'welcome',slot})
         this.lobby()
       }else if(this.links.get(slot)===conn){
@@ -126,7 +129,7 @@ export class Room {
   connect(conn){
     this.uplink=conn
     conn.on('open',()=>{
-      this.send(conn,{type:'hello',name:this.name})
+      this.send(conn,{type:'hello',name:this.name,model:this.model,paint:this.paint})
       const ping=()=>this.send(conn,{type:'ping',t:Date.now()})
       ping()
       this.pings=setInterval(ping,1500)
@@ -147,7 +150,7 @@ export class Room {
       }
       if(m.type==='lobby' && this.slot>0 && Array.isArray(m.players)){
         clearTimeout(this.deadline)
-        this.players=m.players.slice(0,4).filter(p=>Number.isInteger(p.slot)&&colors[p.slot]).map(p=>({slot:p.slot,name:nick(p.name)}))
+        this.players=m.players.slice(0,4).filter(p=>Number.isInteger(p.slot)&&colors[p.slot]).map(p=>({slot:p.slot,name:nick(p.name),model:carId(p.model),paint:paintId(p.paint)}))
         this.laps=m.laps;this.seed=m.seed
         this.phase='lobby'
         this.hooks.lobby()

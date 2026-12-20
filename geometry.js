@@ -133,7 +133,7 @@ function cutaway(material){
       float dy=coverPoint.y-coverFocus.y;
       if(dy>1.55){
         vec2 delta=coverPoint.xz-coverFocus.xz-vec2(dy*1.089);
-        float fade=smoothstep(9.0,12.0,length(delta));
+        float fade=smoothstep(11.0,13.4,length(delta));
         if(fade<=fract(dot(floor(gl_FragCoord.xy),vec2(.75487766,.56984029))))discard;
       }`)
   }

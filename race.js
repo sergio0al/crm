@@ -1,3 +1,4 @@
+import {cars} from './cars.js'
 export const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))
 export const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 // Horizontal distance from the racing line, height and colour of the kerb.
@@ -114,8 +115,62 @@ export function makeTrack(seed=0) {
   return {seed,parts,point,at,length,nearest,finish,height,bridges,tunnels,underpass}
 }
 
+const ratios=[537,328,236,192],shiftPoints=[10,16.5,23,Infinity]
+export class Engine {
+  constructor(manual=false,spec=cars[0]){
+    this.spec=spec
+    this.gearing=cars[0].top/spec.top
+    this.manual=manual
+    this.gear=0
+    this.reverse=false
+    this.rpm=960
+    this.cut=0
+    this.limiting=false
+    this.shifts=0
+  }
+  get indicator(){return this.reverse?'R':String(this.gear+1)}
+  change(next){
+    if(next===this.gear||next<0||next>=ratios.length)return
+    this.gear=next
+    this.cut=.105
+    this.shifts++
+    this.limiting=false
+  }
+  shift(direction){
+    if(this.manual&&!this.reverse)this.change(this.gear+direction)
+  }
+  update(speed,slip,gas,reverse,dt){
+    if(!reverse)speed*=this.gearing
+    this.cut=Math.max(0,this.cut-dt)
+    this.reverse=reverse
+    if(reverse)this.gear=0
+    else if(!this.manual&&!this.cut){
+      // Separate upshift and downshift points prevent hunting during a drift.
+      if(speed>shiftPoints[this.gear])this.change(this.gear+1)
+      else if(this.gear&&speed<shiftPoints[this.gear-1]-2.7)this.change(this.gear-1)
+    }
+    const ratio=reverse?374:ratios[this.gear]
+    const wheelRPM=speed*ratio
+    this.limiting=gas&&!reverse&&!this.cut&&wheelRPM>(this.limiting?5600:5850)
+    const target=clamp(960+wheelRPM+(gas&&!this.cut?525+slip*64:0),960,this.limiting?6750:7200)
+    this.rpm+=(target-this.rpm)*(1-Math.exp(-dt*(this.cut?21:10)))
+    return this.rpm
+  }
+  thrust(speed){
+    const revs=speed*this.gearing*ratios[this.gear]
+    if(revs>6000)return -Math.min(14,(revs-6000)*.012)
+    if(this.limiting)return 0
+    const torque=this.gear===0?1:clamp(.26+revs/3350,.26,1)
+    return [18.2,17.8,17.4,17][this.gear]*this.spec.power*torque*(this.cut?.50:1)
+  }
+}
+
 export class Race {
-  constructor(track) {
+  constructor(track,manual=false,spec=cars[0]) {
+    this.engine=new Engine(manual,spec)
+    this.spec=spec
+    const top=spec.top/3.6
+    this.dragFactor=(17*spec.power/top-.10)/top
     this.track=track
     this.x=3.82; this.z=7.1; this.angle=-.735
     this.vx=this.vz=this.yaw=this.steer=this.slip=this.impact=0
@@ -141,6 +196,7 @@ export class Race {
     return this.lap-this.remaining/this.track.length
   }
   recover(){
+    this.engine=new Engine(this.engine.manual,this.spec)
     const pt=this.road
     this.x=pt.x; this.z=pt.z; this.angle=Math.atan2(pt.dx,-pt.dz)
     this.vx=this.vz=this.yaw=this.steer=this.slip=0
@@ -219,16 +275,21 @@ export class Race {
     this.angle=wrap(this.angle+this.yaw*dt)
     const sn=Math.sin(this.angle),cs=Math.cos(this.angle)
     const lateral=this.vx*cs+this.vz*sn
-    const drive=gas ? (reverse?28:17) : brake ? (forward>0?30:8) * -1 : 0
+    const backing=reverse||(brake&&!gas&&forward<=0)
+    this.engine.update(speed,Math.abs(lateral),gas||brake&&backing,backing,dt)
+    const drive=gas ? (reverse?28:this.engine.thrust(speed)) : brake ? (forward>0?30:8) * -1 : 0
     const drift=clamp((speed-4)/9,0,1)
     // The rear loses grip in a sustained turn. Countersteer brings it back.
     const counter=lateral*this.steer>0
-    const grip=hand ? .48 : 10-(counter?5.4:6.85+1.85*Math.abs(this.steer))*drift
-    const drag=.10+.016*speed+(gas||brake?0:.46)+(hand ? .76 : 0)+this.kerb*.4+this.outer*.85
+    const rear=6-this.spec.drift
+    const grip=hand ? .48+rear*.055 : 10-(counter?5.4:6.85+1.85*Math.abs(this.steer))*drift+
+      rear*(counter?.15:.31)*drift*(.35+.65*Math.abs(this.steer))
+    const drag=.10+this.dragFactor*speed+(gas||brake?0:.46)+(hand ? .76 : 0)+this.kerb*.4+this.outer*.85
     const traction=1-.32*this.kerb-.20*this.outer
     const pull=lateral*(1-Math.exp(-grip*traction*dt))
-    this.vx+=(drive*sn-this.vx*drag)*dt-pull*cs
-    this.vz+=(-drive*cs-this.vz*drag)*dt-pull*sn
+    const grade=speed>.3||gas||brake ? 9.81*this.road.slope/(1+this.road.slope**2) : 0
+    this.vx+=(drive*sn-this.vx*drag-grade*this.road.dx)*dt-pull*cs
+    this.vz+=(-drive*cs-this.vz*drag-grade*this.road.dz)*dt-pull*sn
     if(this.speed<.25 && !gas && !brake) this.vx=this.vz=0
     this.slip=Math.abs(lateral)
     this.x+=this.vx*dt; this.z+=this.vz*dt
